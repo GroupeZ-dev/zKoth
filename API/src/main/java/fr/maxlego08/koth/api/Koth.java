@@ -164,6 +164,16 @@ public interface Koth {
     void spawn(CommandSender sender, boolean now);
 
     /**
+     * Same as {@link #spawn(CommandSender, boolean)}, but this run stops without a winner after
+     * {@code stopAfterSeconds} instead of the configured {@link #getStopAfterSeconds()}.
+     *
+     * @param sender           The command sender to notify about the operation's outcome. Can be {@code null}.
+     * @param now              Whether to spawn the KOTH game immediately ({@code true}) or after its cooldown ({@code false}).
+     * @param stopAfterSeconds Seconds after the opening before this run stops, greater than 0.
+     */
+    void spawn(CommandSender sender, boolean now, int stopAfterSeconds);
+
+    /**
      * Spawns the KOTH game immediately or schedules it for later, based on the {@code now} parameter.
      *
      * @param now A boolean indicating whether to spawn the KOTH game immediately ({@code true}) or later ({@code false}).

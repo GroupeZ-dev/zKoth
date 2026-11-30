@@ -92,6 +92,8 @@ public class ZKoth extends ZUtils implements Koth {
     private AtomicInteger remainingSeconds;
     private TimerTask timerTask;
     private TimerTask timerTaskStop;
+    // Seconds before the current run stops: stopAfterSeconds unless the spawn chose another.
+    private int runStopAfterSeconds;
     private Timer stopTimer;
     private List<PlayerResult> playerResults = new ArrayList<>();
 
@@ -259,6 +261,11 @@ public class ZKoth extends ZUtils implements Koth {
 
     @Override
     public void spawn(CommandSender sender, boolean now) {
+        this.spawn(sender, now, this.stopAfterSeconds);
+    }
+
+    @Override
+    public void spawn(CommandSender sender, boolean now, int stopAfterSeconds) {
 
         if (this.minLocation == null || this.maxLocation == null) {
             message(sender, Message.SPAWN_ERROR);
@@ -267,6 +274,7 @@ public class ZKoth extends ZUtils implements Koth {
         } else if (this.kothStatus == KothStatus.START) {
             message(sender, Message.SPAWN_ALREADY);
         } else {
+            this.runStopAfterSeconds = stopAfterSeconds;
             if (now) spawnNow();
             else spawn();
         }
@@ -276,6 +284,7 @@ public class ZKoth extends ZUtils implements Koth {
     @Override
     public void spawn(boolean now) {
         if (this.minLocation == null || this.maxLocation == null || this.kothStatus != KothStatus.STOP) return;
+        this.runStopAfterSeconds = this.stopAfterSeconds;
         if (now) spawnNow();
         else spawn();
     }
@@ -428,7 +437,7 @@ public class ZKoth extends ZUtils implements Koth {
                 Bukkit.getScheduler().runTask(plugin, () -> stop(Bukkit.getConsoleSender()));
             }
         };
-        this.stopTimer.schedule(this.timerTaskStop, this.stopAfterSeconds * 1000L);
+        this.stopTimer.schedule(this.timerTaskStop, this.runStopAfterSeconds * 1000L);
 
         this.plugin.getKothHologram().start(this);
 
