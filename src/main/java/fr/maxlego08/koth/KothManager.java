@@ -187,6 +187,14 @@ public class KothManager extends ZUtils implements Savable {
     }
 
     public void spawnKoth(CommandSender sender, String name, boolean now) {
+        this.spawnKoth(sender, name, now, 0);
+    }
+
+    /**
+     * @param stopAfterSeconds Seconds before this run stops without a winner; 0 or less keeps the
+     *                         koth's stopAfterSeconds.
+     */
+    public void spawnKoth(CommandSender sender, String name, boolean now, int stopAfterSeconds) {
 
         Optional<Koth> optional = getKoth(name);
         if (!optional.isPresent()) {
@@ -195,7 +203,8 @@ public class KothManager extends ZUtils implements Savable {
         }
 
         Koth koth = optional.get();
-        koth.spawn(sender, now);
+        if (stopAfterSeconds > 0) koth.spawn(sender, now, stopAfterSeconds);
+        else koth.spawn(sender, now);
     }
 
     public void stopKoth(CommandSender sender, String name) {

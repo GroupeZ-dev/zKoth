@@ -1,5 +1,7 @@
 # Unreleased
 
+- `/zkoth now <koth> [minutes]`: the run stops after `minutes` instead of `stopAfterSeconds`
+
 # 3.2.2
 
 - Added team capture transfer: when the capturing player leaves the zone, dies or disconnects, a teammate already inside the zone takes over the capture without resetting the timer (``teamCaptureTransfer`` in ``config.yml``)
