@@ -5,7 +5,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.maxlego08.koth.KothManager;
 import fr.maxlego08.koth.zcore.enums.Message;
@@ -97,6 +100,21 @@ public abstract class VCommand extends Arguments {
 	 */
 	public String getPermission() {
 		return permission;
+	}
+
+	/**
+	 * Permissions giving access to this command or to one of its sub commands,
+	 * in the format of {@link org.bukkit.command.Command#setPermission(String)}
+	 *
+	 * @return the permissions separated by a semicolon, null if everyone can
+	 *         execute the command
+	 */
+	public String getAccessPermissions() {
+		if (permission == null) {
+			return null;
+		}
+		return Stream.concat(Stream.of(this), this.subVCommands.stream()).map(VCommand::getPermission)
+				.filter(Objects::nonNull).collect(Collectors.joining(";"));
 	}
 
 	/**

@@ -51,7 +51,7 @@ public class KothPlugin extends ZPlugin implements fr.maxlego08.koth.api.KothPlu
         this.storageManager = new StorageManager(this);
         this.kothManager = new KothManager(this);
 
-        this.registerCommand("zkoth", new CommandKoth(this), "fr/maxlego08/koth");
+        this.registerCommand("zkoth", new CommandKoth(this));
 
         this.saveDefaultConfig();
         // this.addSave(Config.getInstance());
