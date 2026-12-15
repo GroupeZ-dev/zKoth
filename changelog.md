@@ -1,5 +1,7 @@
 # Unreleased
 
+- Players without any zKoth command permission no longer see ``/zkoth``, and the stray ``/fr/maxlego08/koth`` alias is gone
+
 # 3.2.2
 
 - Added team capture transfer: when the capturing player leaves the zone, dies or disconnects, a teammate already inside the zone takes over the capture without resetting the timer (``teamCaptureTransfer`` in ``config.yml``)

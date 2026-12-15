@@ -285,6 +285,7 @@ public class CommandManager extends ZUtils implements CommandExecutor, TabComple
             command.setExecutor(this);
             command.setTabCompleter(this);
             command.setAliases(aliases);
+            command.setPermission(vCommand.getAccessPermissions());
 
             commands.add(vCommand.addSubCommand(string));
             vCommand.addSubCommand(aliases);
