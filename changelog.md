@@ -1,5 +1,9 @@
 # Unreleased
 
+- Fixed the capture timer slowing down, then freezing after a player disconnects (``This FastBoard is deleted``)
+- Fixed the capture timer running twice as fast when a capture is lost before its first second
+- Fixed the scoreboard of players who can't capture (blacklisted team, spectator, no capture permission) when they join or leave the koth area
+
 # 3.2.2
 
 - Added team capture transfer: when the capturing player leaves the zone, dies or disconnects, a teammate already inside the zone takes over the capture without resetting the timer (``teamCaptureTransfer`` in ``config.yml``)

@@ -106,6 +106,9 @@ public class ScoreBoardManager extends ZUtils {
     private Consumer<Player> create(FastBoard current, Player player, String title) {
         return p -> {
 
+            // The hook may answer later: the player may have left the koth or the server since.
+            if (this.boards.get(player) != current) return;
+
             if (current != null) {
                 if (!current.isDeleted()) {
                     current.delete();
@@ -131,7 +134,9 @@ public class ScoreBoardManager extends ZUtils {
             return false;
         }
 
-        FastBoard board = getBoard(player);
+        // A deleted board left in the map throws on every later update, which stalls the capture timer,
+        // and a player who rejoins would get it back.
+        FastBoard board = this.boards.remove(player);
         if (!board.isDeleted()) {
             board.delete();
         }
