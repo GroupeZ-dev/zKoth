@@ -451,6 +451,18 @@ public class ZKoth extends ZUtils implements Koth {
 
         this.kothTeam = kothTeam;
 
+        Cuboid cuboid = this.getCuboid();
+        if (player.getWorld() != cuboid.getWorld()) return;
+
+        Location pLoc = player.getLocation();
+
+        // Before the capture checks: a player who may not capture still follows the koth nearby.
+        if (pLoc.distanceSquared(this.getCenter()) > Math.pow(scoreboardRadius, 2)) {
+            plugin.getScoreBoardManager().delete(player);
+        } else if (this.startScoreboard.isEnable()) {
+            plugin.getScoreBoardManager().createBoard(player, color(startScoreboard.getTitle()));
+        }
+
         if (this.blacklistTeamId.contains(this.kothTeam.getTeamId(player))) return;
 
         // Block spectators from capturing
@@ -458,18 +470,6 @@ public class ZKoth extends ZUtils implements Koth {
 
         // Check capture permission if enabled
         if (Config.enableCapturePermission && !player.hasPermission(Config.capturePermission)) return;
-
-        Cuboid cuboid = this.getCuboid();
-        if (player.getWorld() != cuboid.getWorld()) return;
-
-        Location pLoc = player.getLocation();
-
-        if (pLoc.distanceSquared(this.getCenter()) > Math.pow(scoreboardRadius, 2)) {
-            plugin.getScoreBoardManager().delete(player);
-            plugin.getScoreBoardManager().getBoards().remove(player);
-        } else {
-            plugin.getScoreBoardManager().createBoard(player, color(startScoreboard.getTitle()));
-        }
 
         if (this.currentPlayer == null && cuboid.contains(player.getLocation())) {
 
@@ -579,16 +579,17 @@ public class ZKoth extends ZUtils implements Koth {
         // this.changeBlocks(Config.onePersonneCapturingMaterial, false);
         updateDisplay();
 
-        scheduleFix(this.plugin, 0, 1000, (task, isCancelled) -> {
-
-            this.timerTask = task;
+        // Kept now, not at its first run: a capture lost before that run must cancel it, or it keeps
+        // counting next to the following capture's timer.
+        this.timerTask = scheduleFix(this.plugin, 0, 1000, (task, isCancelled) -> {
 
             if (!isCancelled) {
                 task.cancel();
                 return;
             }
 
-            if (this.kothStatus != KothStatus.START) {
+            // A cancelled timer may have one run left, already queued on the main thread.
+            if (this.kothStatus != KothStatus.START || task != this.timerTask) {
                 task.cancel();
                 return;
             }
