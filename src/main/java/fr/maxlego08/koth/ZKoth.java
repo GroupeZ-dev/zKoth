@@ -28,7 +28,6 @@ import fr.maxlego08.koth.api.utils.ProgressBar;
 import fr.maxlego08.koth.zcore.utils.ZUtils;
 import fr.maxlego08.koth.zcore.utils.builder.TimerBuilder;
 import fr.maxlego08.koth.api.utils.interfaces.CollectionConsumer;
-import fr.mrmicky.fastboard.FastBoard;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -406,9 +405,8 @@ public class ZKoth extends ZUtils implements Koth {
                 }
             } else {
                 for (Player player : Bukkit.getOnlinePlayers()) {
-                    FastBoard board = scoreBoardManager.getBoard(player);
-                    if (board == null) scoreBoardManager.createBoard(player, color(this.startScoreboard.getTitle()));
-                    else board.updateTitle(color(this.startScoreboard.getTitle()));
+                    String title = color(this.startScoreboard.getTitle());
+                    if (!scoreBoardManager.updateTitle(player, title)) scoreBoardManager.createBoard(player, title);
                 }
             }
         }
