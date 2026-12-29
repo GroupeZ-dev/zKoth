@@ -1,5 +1,7 @@
 # Unreleased
 
+- A scoreboard that fails to display no longer stops the capture, nor the scoreboards of the other players
+
 # 3.2.2
 
 - Added team capture transfer: when the capturing player leaves the zone, dies or disconnects, a teammate already inside the zone takes over the capture without resetting the timer (``teamCaptureTransfer`` in ``config.yml``)

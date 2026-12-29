@@ -9,15 +9,20 @@ import fr.mrmicky.fastboard.FastBoard;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 public class ScoreBoardManager extends ZUtils {
 
     private final ConcurrentMap<Player, FastBoard> boards = new ConcurrentHashMap<>();
+    private final Set<UUID> failures = new HashSet<>();
     private final KothPlugin plugin;
     private boolean isRunning = false;
     private CollectionConsumer<Player> lines;
@@ -67,40 +72,50 @@ public class ScoreBoardManager extends ZUtils {
                 }
             }
 
-            this.boards.forEach((player, board) -> {
-                board.updateLines(this.lines.accept(player));
-            });
+            this.update();
 
         });
     }
 
     public void update() {
+        this.boards.forEach(this::updateLines);
+    }
+
+    private void updateLines(Player player, FastBoard board) {
 
         if (this.lines == null) return;
 
-        this.boards.forEach((player, board) -> {
-            board.updateLines(this.lines.accept(player));
-        });
+        this.display(player, () -> board.updateLines(this.lines.accept(player)));
     }
 
-    public FastBoard createBoard(Player player, String title) {
-
-        if (this.hasBoard(player)) {
-            return this.getBoard(player);
+    /**
+     * Runs a display action for one player. The capture timer goes through here every second: a
+     * scoreboard that fails must stop neither the capture nor the scoreboards of the other players.
+     */
+    private void display(Player player, Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException | LinkageError exception) {
+            // LinkageError: FastBoard on a server version it does not support.
+            // Once per player until the koth ends: the same failure comes back every second.
+            if (this.failures.add(player.getUniqueId())) {
+                this.plugin.getLogger().log(Level.SEVERE, "Unable to display the koth scoreboard of " + player.getName(), exception);
+            }
         }
+    }
 
-        FastBoard board = new FastBoard(player);
-        board.updateTitle(title);
+    public void createBoard(Player player, String title) {
 
-        if (this.lines != null) {
-            board.updateLines(this.lines.accept(player));
-        }
+        if (this.hasBoard(player)) return;
 
-        this.boards.put(player, board);
-        this.scoreboard.hide(player, create(board, player, title));
-
-        return board;
-
+        this.display(player, () -> {
+            FastBoard board = new FastBoard(player);
+            this.boards.put(player, board);
+            board.updateTitle(title);
+            this.updateLines(player, board);
+            // The hook may answer later, outside this call: its own failure is caught too.
+            this.scoreboard.hide(player, p -> this.display(player, () -> create(board, player, title).accept(p)));
+        });
     }
 
     private Consumer<Player> create(FastBoard current, Player player, String title) {
@@ -116,10 +131,7 @@ public class ScoreBoardManager extends ZUtils {
 
             FastBoard board = new FastBoard(player);
             board.updateTitle(papi(title, player));
-
-            if (this.lines != null) {
-                board.updateLines(this.lines.accept(player));
-            }
+            this.updateLines(player, board);
 
             this.boards.put(player, board);
         };
@@ -133,7 +145,7 @@ public class ScoreBoardManager extends ZUtils {
 
         FastBoard board = getBoard(player);
         if (!board.isDeleted()) {
-            board.delete();
+            this.display(player, board::delete);
         }
 
         Bukkit.getScheduler().runTaskLater(this.plugin, () -> this.scoreboard.toggle(player, p -> {
@@ -153,7 +165,7 @@ public class ScoreBoardManager extends ZUtils {
             return false;
         }
         FastBoard board = getBoard(player);
-        board.updateTitle(title);
+        this.display(player, () -> board.updateTitle(title));
         return true;
     }
 
@@ -161,6 +173,7 @@ public class ScoreBoardManager extends ZUtils {
         this.isRunning = false;
         this.boards.keySet().forEach(this::delete);
         this.boards.clear();
+        this.failures.clear();
     }
 
     public boolean updateLine(Player player, int line, String string) {
