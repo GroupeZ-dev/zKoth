@@ -1,5 +1,7 @@
 # Unreleased
 
+- Scoreboard lines are built once per update and shared by every player; only a line with a placeholder of another plugin is completed for each player
+
 # 3.2.2
 
 - Added team capture transfer: when the capturing player leaves the zone, dies or disconnects, a teammate already inside the zone takes over the capture without resetting the timer (``teamCaptureTransfer`` in ``config.yml``)

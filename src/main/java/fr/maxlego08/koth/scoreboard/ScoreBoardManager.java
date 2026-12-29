@@ -14,13 +14,15 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class ScoreBoardManager extends ZUtils {
 
     private final ConcurrentMap<Player, FastBoard> boards = new ConcurrentHashMap<>();
     private final KothPlugin plugin;
     private boolean isRunning = false;
-    private CollectionConsumer<Player> lines;
+    // Asked once per update: the lines it gives are reused for every player of that update.
+    private Supplier<CollectionConsumer<Player>> lines;
     private KothScoreboard scoreboard;
 
     public ScoreBoardManager(KothPlugin plugin) {
@@ -67,9 +69,7 @@ public class ScoreBoardManager extends ZUtils {
                 }
             }
 
-            this.boards.forEach((player, board) -> {
-                board.updateLines(this.lines.accept(player));
-            });
+            this.update();
 
         });
     }
@@ -78,8 +78,9 @@ public class ScoreBoardManager extends ZUtils {
 
         if (this.lines == null) return;
 
+        CollectionConsumer<Player> lines = this.lines.get();
         this.boards.forEach((player, board) -> {
-            board.updateLines(this.lines.accept(player));
+            board.updateLines(lines.accept(player));
         });
     }
 
@@ -93,7 +94,7 @@ public class ScoreBoardManager extends ZUtils {
         board.updateTitle(title);
 
         if (this.lines != null) {
-            board.updateLines(this.lines.accept(player));
+            board.updateLines(this.lines.get().accept(player));
         }
 
         this.boards.put(player, board);
@@ -118,7 +119,7 @@ public class ScoreBoardManager extends ZUtils {
             board.updateTitle(papi(title, player));
 
             if (this.lines != null) {
-                board.updateLines(this.lines.accept(player));
+                board.updateLines(this.lines.get().accept(player));
             }
 
             this.boards.put(player, board);
@@ -210,21 +211,21 @@ public class ScoreBoardManager extends ZUtils {
     /**
      * @return the lines
      */
-    public CollectionConsumer<Player> getLines() {
+    public Supplier<CollectionConsumer<Player>> getLines() {
         return this.lines;
     }
 
     /**
      * @param lines the lines to set
      */
-    public void setLines(CollectionConsumer<Player> lines) {
+    public void setLines(Supplier<CollectionConsumer<Player>> lines) {
         this.lines = lines;
     }
 
     /**
      * @param lines the lines to set
      */
-    public void setLinesAndSchedule(CollectionConsumer<Player> lines) {
+    public void setLinesAndSchedule(Supplier<CollectionConsumer<Player>> lines) {
         this.lines = lines;
         this.schedule();
     }
