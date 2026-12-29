@@ -87,9 +87,17 @@ allprojects {
 
 }
 
+// Tests run against the server API the plugin compiles with.
+configurations.testImplementation {
+    extendsFrom(configurations.compileOnly.get())
+}
+
 dependencies {
     api(projects.api)
     implementation("dev.faststats.metrics:bukkit:0.30.2")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
 
     // Include all hooks dynamically
     file("Hooks").listFiles()?.filter {
@@ -119,6 +127,10 @@ tasks {
 
     compileJava {
         options.release = 25
+    }
+
+    test {
+        useJUnitPlatform()
     }
 
     processResources {

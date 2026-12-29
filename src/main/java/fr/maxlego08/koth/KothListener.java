@@ -100,6 +100,9 @@ public class KothListener extends ListenerAdapter {
     @Override
     protected void onMove(PlayerMoveEvent event, Player player) {
 
+        // Called for every move of every player: nothing to do without a running koth.
+        if (!this.manager.hasActiveKoth()) return;
+
         if (System.currentTimeMillis() > this.playerMoveEventCooldown) {
 
             this.playerMoveEventCooldown = System.currentTimeMillis() + Config.playerMoveEventCooldown;

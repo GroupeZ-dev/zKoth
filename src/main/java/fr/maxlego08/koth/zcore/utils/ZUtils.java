@@ -70,6 +70,7 @@ import java.util.stream.Stream;
 @SuppressWarnings("deprecation")
 public abstract class ZUtils extends MessageUtils {
 
+    private static final Pattern HEX_COLOR = Pattern.compile("#[a-fA-F0-9]{6}");
     private static final List<String> teleportPlayers = new ArrayList<String>();
     // For plugin support from 1.8 to 1.12
     private static Material[] byId;
@@ -469,12 +470,11 @@ public abstract class ZUtils extends MessageUtils {
         message = ColorTransformer.transformColors(message);
 
         if (NmsVersion.nmsVersion.isHexVersion()) {
-            Pattern pattern = Pattern.compile("#[a-fA-F0-9]{6}");
-            Matcher matcher = pattern.matcher(message);
+            Matcher matcher = HEX_COLOR.matcher(message);
             while (matcher.find()) {
                 String color = message.substring(matcher.start(), matcher.end());
                 message = message.replace(color, String.valueOf(net.md_5.bungee.api.ChatColor.of(color)));
-                matcher = pattern.matcher(message);
+                matcher = HEX_COLOR.matcher(message);
             }
         }
         return net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', message);

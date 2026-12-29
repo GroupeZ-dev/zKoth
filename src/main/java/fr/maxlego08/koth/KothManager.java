@@ -174,6 +174,13 @@ public class KothManager extends ZUtils implements Savable {
         return koths.stream().filter(koth -> koth.getStatus() == KothStatus.START).collect(Collectors.toList());
     }
 
+    public boolean hasActiveKoth() {
+        for (Koth koth : this.koths) {
+            if (koth.getStatus() == KothStatus.START) return true;
+        }
+        return false;
+    }
+
     public List<Koth> getEnableKoths() {
         return koths.stream().filter(koth -> koth.getStatus() == KothStatus.COOLDOWN).collect(Collectors.toList());
     }

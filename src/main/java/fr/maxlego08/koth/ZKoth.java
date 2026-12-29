@@ -21,6 +21,7 @@ import fr.maxlego08.koth.api.utils.ScoreboardConfiguration;
 import fr.maxlego08.koth.hook.teams.NoneHook;
 import fr.maxlego08.koth.save.Config;
 import fr.maxlego08.koth.scoreboard.ScoreBoardManager;
+import fr.maxlego08.koth.scoreboard.ScoreboardLines;
 import fr.maxlego08.koth.zcore.enums.Message;
 import fr.maxlego08.koth.zcore.logger.Logger;
 import fr.maxlego08.koth.api.utils.Cuboid;
@@ -339,7 +340,7 @@ public class ZKoth extends ZUtils implements Koth {
 
         if (this.cooldownScoreboard.isEnable()) {
             ScoreBoardManager scoreBoardManager = this.plugin.getScoreBoardManager();
-            scoreBoardManager.setLinesAndSchedule(onScoreboard());
+            scoreBoardManager.setLinesAndSchedule(this::scoreboardLines);
             for (Player player : Bukkit.getOnlinePlayers()) {
                 scoreBoardManager.createBoard(player, color(this.cooldownScoreboard.getTitle()));
             }
@@ -394,13 +395,13 @@ public class ZKoth extends ZUtils implements Koth {
 
         ScoreBoardManager scoreBoardManager = this.plugin.getScoreBoardManager();
         if (!this.cooldownScoreboard.isEnable() && this.startScoreboard.isEnable()) {
-            scoreBoardManager.setLinesAndSchedule(onScoreboard());
+            scoreBoardManager.setLinesAndSchedule(this::scoreboardLines);
             for (Player player : Bukkit.getOnlinePlayers()) {
                 scoreBoardManager.createBoard(player, color(this.startScoreboard.getTitle()));
             }
         } else if (this.cooldownScoreboard.isEnable() && this.startScoreboard.isEnable()) {
             if (scoreBoardManager.getBoards().isEmpty()) {
-                scoreBoardManager.setLinesAndSchedule(onScoreboard());
+                scoreBoardManager.setLinesAndSchedule(this::scoreboardLines);
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     scoreBoardManager.createBoard(player, color(this.startScoreboard.getTitle()));
                 }
@@ -823,8 +824,13 @@ public class ZKoth extends ZUtils implements Koth {
             int seconds = this.remainingSeconds == null ? this.captureSeconds : this.remainingSeconds.get();
             string = string.replace("%captureFormat%", TimerBuilder.getStringTime(seconds));
             string = string.replace("%captureSeconds%", String.valueOf(seconds));
-            string = string.replace("%captureProgress%", getProgressBar(this.captureSeconds - seconds, this.captureSeconds, this.progressBar));
-            string = string.replace("%capturePercent%", this.captureSeconds == 0 ? "0" : format(percent(this.captureSeconds - seconds, this.captureSeconds)));
+            // Built only for a text that shows them: every scoreboard line comes here on each update.
+            if (string.contains("%captureProgress%")) {
+                string = string.replace("%captureProgress%", getProgressBar(this.captureSeconds - seconds, this.captureSeconds, this.progressBar));
+            }
+            if (string.contains("%capturePercent%")) {
+                string = string.replace("%capturePercent%", this.captureSeconds == 0 ? "0" : format(percent(this.captureSeconds - seconds, this.captureSeconds)));
+            }
         }
 
         return replaceKothInformations(string);
@@ -876,10 +882,17 @@ public class ZKoth extends ZUtils implements Koth {
 
     @Override
     public CollectionConsumer<Player> onScoreboard() {
-        return player -> {
+        return player -> this.scoreboardLines().accept(player);
+    }
+
+    /**
+     * The scoreboard lines of the current state, to reuse for every player of one update.
+     */
+    private CollectionConsumer<Player> scoreboardLines() {
+        return new ScoreboardLines(() -> {
             ScoreboardConfiguration scoreboard = (this.kothStatus == KothStatus.COOLDOWN) ? this.cooldownScoreboard : this.startScoreboard;
-            return scoreboard.getLines().stream().map(e -> color(papi(replaceMessage(e), player))).collect(Collectors.toList());
-        };
+            return scoreboard.getLines().stream().map(this::replaceMessage).collect(Collectors.toList());
+        });
     }
 
     @Override
