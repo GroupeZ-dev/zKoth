@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Shulker;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -106,6 +107,11 @@ public class KothListener extends ListenerAdapter {
             List<Koth> koths = this.manager.getActiveKoths();
             koths.forEach(koth -> koth.playerMove(player, this.manager.getKothTeam()));
         }
+    }
+
+    @Override
+    protected void onConnect(PlayerJoinEvent event, Player player) {
+        this.manager.getStartKoths().forEach(koth -> koth.playerJoin(player));
     }
 
     @Override

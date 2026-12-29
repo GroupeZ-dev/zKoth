@@ -140,6 +140,8 @@ teamCaptureTransfer:
     - "-1"
     - "-2"
 
+# Blocks around the koth within which players see its scoreboard once it is open.
+# -1: every online player sees it, in any world
 scoreboardRadius: 50
 
 # Value that will be used for score placeholders if the position does not exist.
