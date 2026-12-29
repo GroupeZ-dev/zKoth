@@ -183,6 +183,13 @@ public interface Koth {
     void stop();
 
     /**
+     * Shows the scoreboard of a running KOTH to a player who has just joined the server, when it is shown beyond the scoreboard radius.
+     *
+     * @param player The player who joined.
+     */
+    void playerJoin(Player player);
+
+    /**
      * Handles player movement within the KOTH game area, potentially affecting the game's state based on the player's actions and team.
      *
      * @param player   The player who moved.

@@ -410,6 +410,7 @@ public class ZKoth extends ZUtils implements Koth {
                     if (board == null) scoreBoardManager.createBoard(player, color(this.startScoreboard.getTitle()));
                     else board.updateTitle(color(this.startScoreboard.getTitle()));
                 }
+                scoreBoardManager.update();
             }
         }
 
@@ -444,6 +445,24 @@ public class ZKoth extends ZUtils implements Koth {
         this.currentPlayer = null;
     }
 
+    /**
+     * A negative scoreboardRadius shows the scoreboard to every online player, in any world.
+     */
+    private boolean isScoreboardForEveryone() {
+        return this.scoreboardRadius < 0;
+    }
+
+    @Override
+    public void playerJoin(Player player) {
+
+        // The countdown is shown to everyone; once open, a player within the radius gets it by moving.
+        if (this.kothStatus == KothStatus.COOLDOWN && this.cooldownScoreboard.isEnable()) {
+            this.plugin.getScoreBoardManager().createBoard(player, color(this.cooldownScoreboard.getTitle()));
+        } else if (this.kothStatus == KothStatus.START && this.startScoreboard.isEnable() && this.isScoreboardForEveryone()) {
+            this.plugin.getScoreBoardManager().createBoard(player, color(this.startScoreboard.getTitle()));
+        }
+    }
+
     @Override
     public void playerMove(Player player, KothTeam kothTeam) {
 
@@ -457,10 +476,11 @@ public class ZKoth extends ZUtils implements Koth {
         Location pLoc = player.getLocation();
 
         // Before the capture checks: a player who may not capture still follows the koth nearby.
-        if (pLoc.distanceSquared(this.getCenter()) > Math.pow(scoreboardRadius, 2)) {
-            plugin.getScoreBoardManager().delete(player);
-        } else if (this.startScoreboard.isEnable()) {
-            plugin.getScoreBoardManager().createBoard(player, color(startScoreboard.getTitle()));
+        ScoreBoardManager scoreBoardManager = this.plugin.getScoreBoardManager();
+        if (!this.isScoreboardForEveryone() && pLoc.distanceSquared(this.getCenter()) > Math.pow(scoreboardRadius, 2)) {
+            scoreBoardManager.delete(player);
+        } else if (this.startScoreboard.isEnable() && !scoreBoardManager.hasBoard(player)) {
+            scoreBoardManager.createBoard(player, color(startScoreboard.getTitle()));
         }
 
         if (this.blacklistTeamId.contains(this.kothTeam.getTeamId(player))) return;
@@ -475,7 +495,6 @@ public class ZKoth extends ZUtils implements Koth {
 
             this.currentPlayer = player;
             this.startCap(player);
-            updateDisplay();
 
         } else if (this.currentPlayer != null && shouldLoseCapture(cuboid)) {
 
@@ -869,8 +888,9 @@ public class ZKoth extends ZUtils implements Koth {
         string = string.replace("%centerX%", String.valueOf(centerLocation.getBlockX()));
         string = string.replace("%centerY%", String.valueOf(centerLocation.getBlockY()));
         string = string.replace("%centerZ%", String.valueOf(centerLocation.getBlockZ()));
-        string = string.replace("%nearbyPlayers%", getFormattedPlayersNearbyList());
-        string = string.replace("%countNearbyPlayers%", String.valueOf(countNearbyPlayers()));
+        // An entity search each: only for a text that shows it, as every scoreboard line of every player comes here.
+        if (string.contains("%nearbyPlayers%")) string = string.replace("%nearbyPlayers%", getFormattedPlayersNearbyList());
+        if (string.contains("%countNearbyPlayers%")) string = string.replace("%countNearbyPlayers%", String.valueOf(countNearbyPlayers()));
 
         return string;
     }
@@ -916,6 +936,7 @@ public class ZKoth extends ZUtils implements Koth {
 
     @Override
     public List<Player> getAllPlayersNearby() {
+        if (this.isScoreboardForEveryone()) return new ArrayList<>(Bukkit.getOnlinePlayers());
         var center = getCenter();
         return center.getWorld().getNearbyPlayers(center, scoreboardRadius).stream().toList();
     }
